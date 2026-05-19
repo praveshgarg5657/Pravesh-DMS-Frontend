@@ -5,8 +5,8 @@ import { Toaster } from '@/components/ui/sonner'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Help Nasha Mukti Hospital Samana',
-  description: 'Comprehensive patient management system for Help Nasha Mukti Hospital Samana',
+  title: 'De-Addiction Centre',
+  description: 'Comprehensive patient management system for De-Addiction Centre',
   generator: 'v0.app',
 }
 

@@ -2,8 +2,6 @@
 export type UserRole =
   | "admin"
   | "reception"
-  | "counsellor"
-  | "doctor"
   | "pharmacist";
 
 export interface User {
@@ -167,6 +165,7 @@ export interface Patient {
   current_medications?: string;
   previous_treatments?: string;
   status: PatientStatus;
+  next_followup_date?: string;
   created_at: string;
   updated_at: string;
 }
@@ -175,8 +174,6 @@ export interface Patient {
 export type VisitStage =
   | "checkin"
   | "reception"
-  | "counsellor"
-  | "doctor"
   | "pharmacy"
   | "completed";
 export type VisitStatus = "in_progress" | "completed" | "cancelled";

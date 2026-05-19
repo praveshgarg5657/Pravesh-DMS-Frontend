@@ -76,8 +76,6 @@ export default function AdminDashboard() {
 
   const staffByRole = {
     reception: users.filter((s: any) => s.role === "reception").length,
-    counsellor: users.filter((s: any) => s.role === "counsellor").length,
-    doctor: users.filter((s: any) => s.role === "doctor").length,
     pharmacist: users.filter((s: any) => s.role === "pharmacist").length,
   };
 
@@ -119,7 +117,7 @@ export default function AdminDashboard() {
         <div>
           <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
           <p className="text-muted-foreground mt-1">
-            Overview of Help Nasha Mukti Hospital Samana operations
+            Overview of De-Addiction Centre operations
           </p>
         </div>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -245,24 +243,7 @@ export default function AdminDashboard() {
                 <span className="font-semibold text-foreground">{staffByRole.reception}</span>
               </div>
               <div className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                <div className="flex items-center gap-3">
-                  <div className="h-3 w-3 rounded-full bg-emerald-500" />
-                  <span className="text-sm text-foreground">Counsellors</span>
-                </div>
-                <span className="font-semibold text-foreground">{staffByRole.counsellor}</span>
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                <div className="flex items-center gap-3">
-                  <div className="h-3 w-3 rounded-full bg-indigo-500" />
-                  <span className="text-sm text-foreground">Doctors</span>
-                </div>
-                <span className="font-semibold text-foreground">{staffByRole.doctor}</span>
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                <div className="flex items-center gap-3">
-                  <div className="h-3 w-3 rounded-full bg-amber-500" />
-                  <span className="text-sm text-foreground">Pharmacists</span>
-                </div>
+                <span className="text-sm text-foreground">Pharmacists</span>
                 <span className="font-semibold text-foreground">{staffByRole.pharmacist}</span>
               </div>
             </div>
@@ -328,18 +309,6 @@ export default function AdminDashboard() {
                 <span className="text-sm text-foreground">At Reception</span>
                 <Badge variant="secondary" className="bg-primary/10 text-primary">
                   {todayVisits.filter((v) => v.current_stage === "reception").length}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
-                <span className="text-sm text-foreground">With Counsellor</span>
-                <Badge variant="secondary" className="bg-amber-100 text-amber-700">
-                  {todayVisits.filter((v) => v.current_stage === "counsellor").length}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
-                <span className="text-sm text-foreground">With Doctor</span>
-                <Badge variant="secondary" className="bg-indigo-100 text-indigo-700">
-                  {todayVisits.filter((v) => v.current_stage === "doctor").length}
                 </Badge>
               </div>
               <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30">

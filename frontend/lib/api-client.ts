@@ -1,3 +1,5 @@
+import { getMockResponse } from "./mock-data";
+
 export type ApiMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
@@ -162,6 +164,12 @@ export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
+  const mock = getMockResponse(path, options);
+  if (mock !== undefined) {
+    await new Promise(r => setTimeout(r, 300));
+    return mock as T;
+  }
+
   const retryOn401 = options.retryOn401 ?? true;
   const suppressAuthRedirect = options.suppressAuthRedirect ?? false;
 

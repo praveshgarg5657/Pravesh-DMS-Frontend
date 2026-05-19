@@ -14,6 +14,9 @@ import {
   Users,
   BarChart3,
   Hospital,
+  Phone,
+  FileText,
+  Pill,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -27,7 +30,14 @@ interface NavItem {
 }
 
 const navigationByRole: Record<UserRole, NavItem[]> = {
-  admin: [{ title: "Dashboard", href: "/admin", icon: LayoutDashboard }],
+  admin: [
+    { title: "Dashboard", href: "/admin", icon: LayoutDashboard, exact: true },
+    { title: "Reception Module", href: "/reception", icon: Users },
+    { title: "Pharmacy Module", href: "/pharmacy", icon: Pill },
+    { title: "Staff Management", href: "/admin/staff", icon: Users },
+    { title: "Financial Reports", href: "/admin/finance", icon: BarChart3 },
+    { title: "Patient Analytics", href: "/admin/analytics", icon: ClipboardList },
+  ],
   reception: [
     {
       title: "Dashboard",
@@ -43,15 +53,24 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
     { title: "Register Patient", href: "/reception/register", icon: UserPlus },
     { title: "Patient Data", href: "/reception/patients", icon: Users },
     {
-      title: "Check-in History",
+      title: "Recent Check Ins",
       href: "/reception/queue",
       icon: ClipboardList,
     },
+    {
+      title: "Follow-Up Calls",
+      href: "/reception/follow-up",
+      icon: Phone,
+    },
     { title: "Reports", href: "/reception/reports", icon: BarChart3 },
   ],
-  counsellor: [],
-  doctor: [],
-  pharmacist: [],
+  pharmacist: [
+    { title: "Dashboard", href: "/pharmacy", icon: LayoutDashboard, exact: true },
+    { title: "Prescription Queue", href: "/pharmacy/prescription-queue", icon: ClipboardList },
+    { title: "Inventory", href: "/pharmacy/inventory", icon: Hospital },
+    { title: "Invoice History", href: "/pharmacy/dispense-data", icon: FileText },
+    { title: "Reports", href: "/pharmacy/reports", icon: BarChart3 },
+  ],
 };
 
 // Navigation link component that uses regular anchor tags
@@ -63,6 +82,7 @@ function NavLink({
   href: string;
   isActive: boolean;
   children: React.ReactNode;
+  key?: string;
 }) {
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -118,11 +138,30 @@ export function DashboardSidebar() {
 
   if (!isMounted || !user) return null;
 
-  const navigation = navigationByRole[user.role] || [];
+  let activeRole = user.role as UserRole;
+  if (user.role === 'admin') {
+    if (currentPath.startsWith('/pharmacy')) {
+      activeRole = 'pharmacist';
+    } else if (currentPath.startsWith('/reception')) {
+      activeRole = 'reception';
+    }
+  }
+
+  const navigation = [...(navigationByRole[activeRole] || [])];
+  
+  if (user.role === 'admin' && activeRole !== 'admin') {
+    // Add a separator or just the back link
+    navigation.push({
+      title: "Back to Admin",
+      href: "/admin",
+      icon: LayoutDashboard,
+      exact: true,
+    });
+  }
 
   const initials = user.full_name
     .split(" ")
-    .map((n) => n[0])
+    .map((n: string) => n[0])
     .join("")
     .toUpperCase()
     .slice(0, 2);
@@ -134,20 +173,17 @@ export function DashboardSidebar() {
           <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 shadow-sm transition-colors hover:bg-white/20">
             <Hospital className="h-6 w-6 text-sidebar-primary" />
           </div>
-          <div className="flex flex-col min-w-0">
-            <span className="text-sm font-bold leading-tight text-sidebar-foreground truncate">
-              Help Nasha Mukti
-            </span>
-            <span className="text-xs text-sidebar-foreground/70 leading-tight">
-              Hospital Samana
-            </span>
-          </div>
+            <div className="flex flex-col flex-1 truncate text-left">
+              <span className="font-semibold text-base leading-tight truncate">
+                De-Addiction Centre
+              </span>
+            </div>
         </div>
 
         {/* Navigation */}
         <ScrollArea className="flex-1 px-3 py-4">
           <nav className="space-y-1.5">
-            {navigation.map((item) => {
+            {navigation.map((item: NavItem) => {
               const isActive = item.exact
                 ? currentPath === item.href
                 : currentPath === item.href ||

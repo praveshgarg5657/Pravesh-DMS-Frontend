@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Help Nasha Mukti Hospital Brand Colors - Teal/Green/Blue theme */
+  /* De-Addiction Centre Brand Colors - Teal/Green/Blue theme */
   --background: oklch(0.985 0.005 180);
   --foreground: oklch(0.2 0.03 200);
   --card: oklch(1 0 0);

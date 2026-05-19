@@ -46,6 +46,14 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from "sonner";
 import {
   Search,
@@ -156,6 +164,7 @@ export default function PatientDataPage() {
   const [filterDateTo, setFilterDateTo] = useState<string>("");
   const [filterAddictionType, setFilterAddictionType] = useState<string>("all");
   const [filterDistrict, setFilterDistrict] = useState<string>("all");
+  const [filterCity, setFilterCity] = useState<string>("all");
   const [filterState, setFilterState] = useState<string>("all");
 
   const mapLookupPatient = (p: PatientLookupResponse): Patient => ({
@@ -192,6 +201,7 @@ export default function PatientDataPage() {
     current_medications: "",
     previous_treatments: "",
     photo_url: p.photo_url || undefined,
+    father_name: p.father_name || "",
   });
 
   const mapPatientDetail = (p: PatientDetailResponse): Patient => ({
@@ -350,6 +360,7 @@ export default function PatientDataPage() {
     debouncedSearchQuery,
     listPageSize,
     filterDistrict,
+    filterCity,
     filterState,
     filterAddictionType,
     filterDateFrom,
@@ -365,6 +376,7 @@ export default function PatientDataPage() {
       page: listPage,
       pageSize: listPageSize,
       district: filterDistrict === "all" ? undefined : filterDistrict,
+      city: filterCity === "all" ? undefined : filterCity,
       state: filterState === "all" ? undefined : filterState,
       addiction_type:
         filterAddictionType === "all" ? undefined : filterAddictionType,
@@ -388,6 +400,7 @@ export default function PatientDataPage() {
     listPageSize,
     debouncedSearchQuery,
     filterDistrict,
+    filterCity,
     filterState,
     filterAddictionType,
     filterDateFrom,
@@ -465,6 +478,7 @@ export default function PatientDataPage() {
     setFilterDateTo("");
     setFilterAddictionType("all");
     setFilterDistrict("all");
+    setFilterCity("all");
     setFilterState("all");
     setSearchQuery("");
   };
@@ -477,13 +491,21 @@ export default function PatientDataPage() {
     return getIndiaCitiesByStateName(editingPatient.state);
   }, [editingPatient?.state]);
 
-  // Get unique districts and states from patients for filter dropdowns
+  // Get unique districts, cities, and states from patients for filter dropdowns
   const uniqueDistricts = useMemo(() => {
     const districts = new Set<string>();
     patients.forEach((p) => {
       if (p.district) districts.add(p.district);
     });
     return Array.from(districts).sort();
+  }, [patients]);
+
+  const uniqueCities = useMemo(() => {
+    const cities = new Set<string>();
+    patients.forEach((p) => {
+      if (p.city) cities.add(p.city);
+    });
+    return Array.from(cities).sort();
   }, [patients]);
 
   // Sort current server-filtered page
@@ -920,10 +942,6 @@ export default function PatientDataPage() {
 
   const getStageIcon = (stage: string) => {
     switch (stage) {
-      case "counsellor":
-        return <MessageSquare className="h-4 w-4" />;
-      case "doctor":
-        return <Stethoscope className="h-4 w-4" />;
       case "pharmacy":
         return <Pill className="h-4 w-4" />;
       default:
@@ -933,10 +951,6 @@ export default function PatientDataPage() {
 
   const getStageColor = (stage: string) => {
     switch (stage) {
-      case "counsellor":
-        return "bg-blue-100 text-blue-700 border-blue-300";
-      case "doctor":
-        return "bg-purple-100 text-purple-700 border-purple-300";
       case "pharmacy":
         return "bg-orange-100 text-orange-700 border-orange-300";
       default:
@@ -1181,6 +1195,80 @@ export default function PatientDataPage() {
           </DialogContent>
         </Dialog>
 
+        <div className="flex justify-between items-center mb-6">
+          <div className="flex items-center gap-4">
+             <Button 
+                variant="outline" 
+                onClick={() => setSelectedPatient(null)}
+                className="rounded-full w-10 h-10 p-0 border-[#0d7377]/20 text-[#0d7377] hover:bg-[#0d7377]/5"
+             >
+                <ArrowLeft className="h-5 w-5" />
+             </Button>
+             <div>
+                <h2 className="text-2xl font-black text-slate-800">{selectedPatient.full_name}</h2>
+                <p className="text-xs font-bold text-[#0d7377] uppercase tracking-widest">File No: {selectedPatient.registration_number}</p>
+             </div>
+          </div>
+          <div className="flex items-center gap-3">
+             <Button 
+                onClick={() => {
+                   const profileData = `
+PATIENT FULL PROFILE REPORT
+==========================
+File Number: ${selectedPatient.registration_number}
+HDAMS ID: ${selectedPatient.hdams_id || 'N/A'}
+Full Name: ${selectedPatient.full_name}
+Date of Birth: ${selectedPatient.date_of_birth}
+Gender: ${selectedPatient.gender}
+Phone: ${selectedPatient.phone}
+Aadhaar: ${selectedPatient.aadhaar_number || 'N/A'}
+
+ADDRESS DETAILS
+---------------
+Address: ${selectedPatient.address}
+City: ${selectedPatient.city}
+District: ${selectedPatient.district}
+State: ${selectedPatient.state}
+Pincode: ${selectedPatient.pincode}
+
+MEDICAL & ADDICTION PROFILE
+---------------------------
+Category: ${selectedPatient.patient_category}
+Addiction Type: ${selectedPatient.addiction_type}
+Duration: ${selectedPatient.addiction_duration}
+
+EMERGENCY CONTACT
+-----------------
+Name: ${selectedPatient.emergency_contact_name || 'N/A'}
+Relation: ${selectedPatient.emergency_contact_relation || 'N/A'}
+Phone: ${selectedPatient.emergency_contact_phone || 'N/A'}
+
+REPORT GENERATED ON: ${new Date().toLocaleString()}
+`;
+                   const blob = new Blob([profileData], { type: 'text/plain' });
+                   const url = URL.createObjectURL(blob);
+                   const a = document.createElement('a');
+                   a.href = url;
+                   a.download = `Profile_${selectedPatient.registration_number}.txt`;
+                   a.click();
+                   toast.success("Full profile report generated");
+                }}
+                className="bg-slate-900 hover:bg-black text-white font-bold rounded-xl px-6 h-12 shadow-lg shadow-slate-900/10"
+             >
+                <Download className="h-4 w-4 mr-2" />
+                Download Full Profile
+             </Button>
+             <Button 
+                variant="outline"
+                className="border-[#0d7377] text-[#0d7377] hover:bg-[#0d7377]/5 font-bold rounded-xl px-6 h-12"
+                onClick={() => setEditingPatient(selectedPatient)}
+             >
+                <Edit className="h-4 w-4 mr-2" />
+                Edit Profile
+             </Button>
+          </div>
+        </div>
+
         {/* Patient Profile Card */}
         <Card className="border-[#0d7377]/20 overflow-hidden">
           <div className="h-2 bg-gradient-to-r from-[#0d7377] to-[#14919b]" />
@@ -1333,7 +1421,7 @@ export default function PatientDataPage() {
 
         {/* Tabs for Profile & Visit History */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid grid-cols-2 w-full max-w-md">
+          <TabsList className="grid grid-cols-2 md:grid-cols-4 w-full max-w-3xl">
             <TabsTrigger value="profile" className="gap-2">
               <User className="h-4 w-4" />
               Full Profile
@@ -1341,6 +1429,14 @@ export default function PatientDataPage() {
             <TabsTrigger value="visits" className="gap-2">
               <Activity className="h-4 w-4" />
               Visit History ({patientVisits.length})
+            </TabsTrigger>
+            <TabsTrigger value="calls" className="gap-2">
+              <Phone className="h-4 w-4" />
+              Call History
+            </TabsTrigger>
+            <TabsTrigger value="idcard" className="gap-2">
+              <CreditCard className="h-4 w-4" />
+              ID Card
             </TabsTrigger>
           </TabsList>
 
@@ -1720,6 +1816,154 @@ export default function PatientDataPage() {
                     ))}
                   </div>
                 )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Call History Tab */}
+          <TabsContent value="calls" className="mt-6">
+            <Card className="border-0 shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center gap-2 text-xl font-black text-slate-800">
+                  <Phone className="h-5 w-5 text-[#0d7377]" />
+                  Call Interaction History
+                </CardTitle>
+                <CardDescription>
+                  Full chronological record of follow-up communications
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader className="bg-slate-50/50">
+                    <TableRow>
+                      <TableHead className="px-6 font-black uppercase text-[10px] tracking-wider text-slate-500">Call Date</TableHead>
+                      <TableHead className="font-black uppercase text-[10px] tracking-wider text-slate-500">Outcome</TableHead>
+                      <TableHead className="font-black uppercase text-[10px] tracking-wider text-slate-500">Feedback / Notes</TableHead>
+                      <TableHead className="px-6 text-right font-black uppercase text-[10px] tracking-wider text-slate-500">Logged By</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {[
+                      { id: 1, date: "2026-04-24", result: "Confirmed", note: "Ready for checkup, requested morning slot.", staff: "Receptionist A" },
+                      { id: 2, date: "2026-04-10", result: "Busy", note: "Patient was driving, asked to call later.", staff: "Receptionist B" },
+                      { id: 3, date: "2026-03-25", result: "Confirmed", note: "Regular follow-up for medication refill.", staff: "Receptionist A" },
+                    ].map((call) => (
+                      <TableRow key={call.id} className="hover:bg-slate-50/50 transition-colors">
+                        <TableCell className="px-6 py-4 font-bold text-slate-700">
+                          {new Date(call.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
+                          <Badge className={call.result === 'Confirmed' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-slate-50 text-slate-600'}>
+                            {call.result}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-sm text-slate-500 italic">
+                          "{call.note}"
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-tight">{call.staff}</span>
+                            <div className="w-6 h-6 rounded-full bg-[#0d7377]/10 flex items-center justify-center text-[10px] font-bold text-[#0d7377]">
+                              {call.staff.split(' ').pop()}
+                            </div>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {!selectedPatient && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="py-20 text-center text-slate-400 italic">
+                          Select a patient to view their call interaction logs.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* ID Card Tab */}
+          <TabsContent value="idcard" className="mt-6">
+            <Card>
+              <CardHeader className="pb-4 flex flex-row items-center justify-between border-b">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <CreditCard className="h-5 w-5 text-[#0d7377]" />
+                    Patient ID Card
+                  </CardTitle>
+                  <CardDescription className="mt-1.5">
+                    Preview and download the patient's identity card
+                  </CardDescription>
+                </div>
+                <Button className="bg-[#0d7377] hover:bg-[#0a5c5f] text-white">
+                  <Download className="h-4 w-4 mr-2" />
+                  Download PDF
+                </Button>
+              </CardHeader>
+              <CardContent className="flex justify-center bg-slate-50/50 py-12 rounded-b-lg">
+                {/* ID Card Preview */}
+                <div className="w-[85mm] h-[54mm] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden relative flex flex-col transform hover:scale-105 transition-transform duration-300">
+                  {/* Top Header */}
+                  <div className="bg-gradient-to-r from-[#0d7377] to-[#14919b] text-white p-3 flex items-center justify-between shadow-sm z-10">
+                    <div className="flex items-center gap-2">
+                      <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center p-1 shadow-inner">
+                        <img src="/gap-logo.png" alt="Logo" className="max-w-full max-h-full object-contain" onError={(e) => e.currentTarget.style.display = 'none'} />
+                      </div>
+                      <div>
+                        <h4 className="text-[10px] font-bold leading-tight">The De-Addiction Center</h4>
+                        <p className="text-[7px] text-teal-100 font-medium">Patient Identity Card</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Body */}
+                  <div className="flex-1 p-3 flex gap-3 relative z-10">
+                    {/* Watermark Logo */}
+                    <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none">
+                      <img src="/gap-logo.png" className="w-24 h-24 grayscale" alt="" onError={(e) => e.currentTarget.style.display = 'none'} />
+                    </div>
+
+                    <div className="w-[20mm] shrink-0 flex flex-col items-center z-10">
+                      <div className="w-[20mm] h-[24mm] border-2 border-[#0d7377]/20 rounded overflow-hidden mb-1.5 shadow-sm bg-slate-50">
+                        {selectedPatient.photo_url ? (
+                          <img src={selectedPatient.photo_url} className="w-full h-full object-cover" alt="" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <User className="h-8 w-8 text-slate-300" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="bg-[#0d7377]/10 text-[#0d7377] px-1 py-0.5 rounded text-[8px] font-bold font-mono text-center w-full truncate border border-[#0d7377]/20">
+                        {selectedPatient.registration_number}
+                      </div>
+                    </div>
+                    
+                    <div className="flex-1 flex flex-col justify-center space-y-1.5 text-[9px] z-10">
+                      <div>
+                        <p className="text-[7px] text-[#0d7377] uppercase font-bold mb-0.5 tracking-wider">Patient Name</p>
+                        <p className="font-extrabold text-slate-800 text-[12px] leading-tight truncate">{selectedPatient.full_name}</p>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <div>
+                          <p className="text-[7px] text-[#0d7377] uppercase font-bold mb-0.5 tracking-wider">Age/Sex</p>
+                          <p className="font-medium text-slate-700">{getAge(selectedPatient.date_of_birth)} / {selectedPatient.gender.charAt(0).toUpperCase()}</p>
+                        </div>
+                        <div>
+                          <p className="text-[7px] text-[#0d7377] uppercase font-bold mb-0.5 tracking-wider">Mobile</p>
+                          <p className="font-medium text-slate-700">{selectedPatient.phone || "N/A"}</p>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-[7px] text-[#0d7377] uppercase font-bold mb-0.5 tracking-wider">Address</p>
+                        <p className="font-medium text-slate-700 line-clamp-2 leading-snug">{selectedPatient.address || "N/A"}</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Footer Bar */}
+                  <div className="h-1.5 bg-gradient-to-r from-[#0d7377] to-[#14919b] w-full mt-auto"></div>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -2471,7 +2715,7 @@ export default function PatientDataPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-[#0d7377] to-[#14919b] bg-clip-text text-transparent">
+          <h1 className="text-3xl font-bold text-[#0d7377]">
             Patient Data
           </h1>
           <p className="text-muted-foreground">
@@ -2479,28 +2723,28 @@ export default function PatientDataPage() {
             history
           </p>
         </div>
-        <Badge variant="secondary" className="text-lg px-4 py-2">
+        <div className="bg-[#e6f4f1] text-[#0d7377] font-bold px-4 py-2 rounded-lg border border-[#0d7377]/20">
           {totalPatientsCount} Patients
-        </Badge>
+        </div>
       </div>
 
       {/* Search and Filter */}
-      <Card className="border-[#0d7377]/20">
+      <Card className="border-none shadow-sm bg-white">
         <CardContent className="pt-6 space-y-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by File No., HDAMS ID, Name, Phone, or Aadhaar..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                className="pl-10 bg-[#f9fafb] border-slate-200 h-11"
               />
             </div>
             <Button
               variant="outline"
               onClick={() => setShowFilters(!showFilters)}
-              className={`gap-2 ${showFilters ? "bg-[#0d7377]/10 border-[#0d7377]" : ""}`}
+              className={`gap-2 h-11 border-slate-200 ${showFilters ? "bg-[#0d7377]/10 border-[#0d7377] text-[#0d7377]" : ""}`}
             >
               <Filter className="h-4 w-4" />
               Filters
@@ -2508,7 +2752,7 @@ export default function PatientDataPage() {
             <Button
               variant="outline"
               onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
-              className="gap-2"
+              className="gap-2 h-11 border-slate-200"
             >
               <ArrowUpDown className="h-4 w-4" />
               {sortOrder === "asc" ? "A-Z" : "Z-A"}
@@ -2518,7 +2762,7 @@ export default function PatientDataPage() {
                 value={String(listPageSize)}
                 onValueChange={(value) => setListPageSize(Number(value))}
               >
-                <SelectTrigger className="h-10">
+                <SelectTrigger className="h-11 border-slate-200">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -2531,60 +2775,34 @@ export default function PatientDataPage() {
             </div>
             <Button
               onClick={exportToExcel}
-              disabled={isExporting || isLoadingPatients}
-              className="gap-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
+              disabled={isExporting}
+              className="bg-[#21834e] hover:bg-[#1a6b3f] text-white h-11 gap-2"
             >
-              {isExporting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              {isExporting ? "Exporting..." : "Export Excel"}
+              <Download className="h-4 w-4" />
+              Export Excel
             </Button>
           </div>
 
-          {/* Filters Panel */}
           {showFilters && (
-            <div className="border-t pt-4 mt-4">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="font-medium text-sm text-muted-foreground">
-                  Filter Options
-                </h4>
+            <div className="pt-4 border-t border-slate-100 animate-in fade-in slide-in-from-top-2">
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Filter Options</h4>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={resetFilters}
-                  className="gap-1 h-8"
+                  className="h-8 text-xs text-muted-foreground hover:text-[#0d7377] gap-1"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Reset
                 </Button>
               </div>
-              <div className="grid grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
                 <div>
-                  <Label className="text-xs">District</Label>
-                  <Select
-                    value={filterDistrict}
-                    onValueChange={setFilterDistrict}
-                  >
-                    <SelectTrigger className="h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Districts</SelectItem>
-                      {uniqueDistricts.map((district) => (
-                        <SelectItem key={district} value={district}>
-                          {district}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-xs">State</Label>
+                  <Label className="text-xs text-slate-500 font-bold mb-1.5 block">State</Label>
                   <Select value={filterState} onValueChange={setFilterState}>
-                    <SelectTrigger className="h-9">
-                      <SelectValue />
+                    <SelectTrigger className="h-10 bg-[#f9fafb] border-slate-200">
+                      <SelectValue placeholder="All States" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All States</SelectItem>
@@ -2597,13 +2815,41 @@ export default function PatientDataPage() {
                   </Select>
                 </div>
                 <div>
-                  <Label className="text-xs">Addiction Type</Label>
+                  <Label className="text-xs text-slate-500 font-bold mb-1.5 block">District</Label>
+                  <Select
+                    value={filterDistrict}
+                    onValueChange={setFilterDistrict}
+                  >
+                    <SelectTrigger className="h-10 bg-[#f9fafb] border-slate-200">
+                      <SelectValue placeholder="All Districts" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Districts</SelectItem>
+                      {uniqueDistricts.map((district) => (
+                        <SelectItem key={district} value={district}>
+                          {district}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs text-slate-500 font-bold mb-1.5 block">City / Village</Label>
+                  <Input 
+                    placeholder="Search city..." 
+                    value={filterCity === "all" ? "" : filterCity}
+                    onChange={(e) => setFilterCity(e.target.value || "all")}
+                    className="h-10 bg-[#f9fafb] border-slate-200"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-slate-500 font-bold mb-1.5 block">Addiction Type</Label>
                   <Select
                     value={filterAddictionType}
                     onValueChange={setFilterAddictionType}
                   >
-                    <SelectTrigger className="h-9">
-                      <SelectValue />
+                    <SelectTrigger className="h-10 bg-[#f9fafb] border-slate-200">
+                      <SelectValue placeholder="All Types" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Types</SelectItem>
@@ -2616,21 +2862,21 @@ export default function PatientDataPage() {
                   </Select>
                 </div>
                 <div>
-                  <Label className="text-xs">Reg. Date From</Label>
+                  <Label className="text-xs text-slate-500 font-bold mb-1.5 block">Reg. Date From</Label>
                   <Input
                     type="date"
                     value={filterDateFrom}
                     onChange={(e) => setFilterDateFrom(e.target.value)}
-                    className="h-9"
+                    className="h-10 bg-[#f9fafb] border-slate-200"
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">Reg. Date To</Label>
+                  <Label className="text-xs text-slate-500 font-bold mb-1.5 block">Reg. Date To</Label>
                   <Input
                     type="date"
                     value={filterDateTo}
                     onChange={(e) => setFilterDateTo(e.target.value)}
-                    className="h-9"
+                    className="h-10 bg-[#f9fafb] border-slate-200"
                   />
                 </div>
               </div>
@@ -2659,64 +2905,86 @@ export default function PatientDataPage() {
           filteredPatients.map((patient) => (
             <Card
               key={patient.id}
-              className="cursor-pointer hover:border-[#0d7377]/50 hover:shadow-md transition-all group"
+              className="cursor-pointer hover:border-[#0d7377]/30 hover:shadow-lg transition-all group bg-white border-slate-100"
               onClick={() => handleSelectPatient(patient)}
             >
-              <CardContent className="py-4">
-                <div className="flex items-center gap-4">
-                  {/* Photo */}
-                  {patient.photo_url ? (
-                    <Image
-                      src={patient.photo_url}
-                      alt={patient.full_name}
-                      width={50}
-                      height={50}
-                      className="rounded-full object-cover border-2 border-[#0d7377]/20"
-                    />
-                  ) : (
-                    <div className="w-[50px] h-[50px] rounded-full bg-gradient-to-br from-[#0d7377]/10 to-[#14919b]/10 flex items-center justify-center border-2 border-[#0d7377]/20">
-                      <User className="h-6 w-6 text-[#0d7377]" />
-                    </div>
-                  )}
+              <CardContent className="p-0">
+                <div className="flex items-stretch min-h-[140px]">
+                  {/* Photo Section */}
+                  <div className="w-[180px] bg-[#f0f9f8] flex items-center justify-center border-r border-slate-50">
+                    {patient.photo_url ? (
+                      <div className="w-24 h-24 rounded-lg overflow-hidden border-2 border-white shadow-sm">
+                        <Image
+                          src={patient.photo_url}
+                          alt={patient.full_name}
+                          width={96}
+                          height={96}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-24 h-24 rounded-lg bg-white flex items-center justify-center border-2 border-white shadow-sm">
+                        <User className="h-10 w-10 text-[#0d7377]/30" />
+                      </div>
+                    )}
+                  </div>
 
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold truncate">
-                        {patient.full_name}
-                      </span>
-                      <Badge
-                        variant={
-                          patient.status === "active" ? "default" : "secondary"
-                        }
-                        className={
-                          patient.status === "active"
-                            ? "bg-green-100 text-green-700"
-                            : ""
-                        }
-                      >
-                        {patient.status}
-                      </Badge>
+                  {/* Info Section */}
+                  <div className="flex-1 p-6 flex flex-col justify-between relative">
+                    {/* Top Row: Name and ID Badges */}
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <h3 className="text-xl font-bold text-slate-800">
+                          {patient.full_name}
+                        </h3>
+                        <Badge
+                          className={
+                            patient.status === "active"
+                              ? "bg-[#e6f4f1] text-[#0d7377] border-[#0d7377]/20 hover:bg-[#e6f4f1]"
+                              : "bg-slate-100 text-slate-600 border-slate-200"
+                          }
+                        >
+                          {patient.status}
+                        </Badge>
+                      </div>
+                      
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-md border border-slate-100">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">File No:</span>
+                          <span className="text-xs font-mono font-bold text-[#0d7377]">{patient.registration_number}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-md border border-slate-100">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">HDAMS:</span>
+                          <span className="text-xs font-mono font-bold text-[#14919b]">{patient.hdams_id || "N/A"}</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                      <span className="font-mono text-[#0d7377]">
-                        {patient.registration_number}
-                      </span>
-                      <span className="font-mono text-[#14919b]">
-                        {patient.hdams_id
-                          ? `HDAMS: ${patient.hdams_id}`
-                          : "HDAMS: N/A"}
-                      </span>
-                      <span>
-                        {getAge(patient.date_of_birth)} yrs /{" "}
-                        {patient.gender?.charAt(0).toUpperCase()}
-                      </span>
-                      <span>{patient.phone}</span>
+
+                    {/* Bottom Grid: Patient Details */}
+                    <div className="grid grid-cols-2 gap-y-3 gap-x-12 mt-4">
+                      <div className="flex items-center gap-3 text-slate-600">
+                        <div className="w-8 flex justify-center"><Users className="h-4 w-4 text-slate-400" /></div>
+                        <span className="text-sm font-medium">S/o: {patient.father_name || "N/A"}</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-slate-600">
+                        <div className="w-8 flex justify-center"><Phone className="h-4 w-4 text-[#0d7377]" /></div>
+                        <span className="text-sm font-bold text-slate-700">{patient.phone || "N/A"}</span>
+                      </div>
+                      <div className="flex items-start gap-3 text-slate-600">
+                        <div className="w-8 flex justify-center mt-0.5"><MapPin className="h-4 w-4 text-slate-400" /></div>
+                        <span className="text-sm font-medium line-clamp-1">{patient.address || "N/A"}</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-slate-600">
+                        <div className="w-8 flex justify-center"><Calendar className="h-4 w-4 text-slate-400" /></div>
+                        <span className="text-sm font-medium">{getAge(patient.date_of_birth)} Yrs / {patient.gender === "male" ? "male" : patient.gender === "female" ? "female" : "other"}</span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Arrow */}
-                  <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-[#0d7377] transition-colors" />
+                  {/* Action Section */}
+                  <div className="w-16 border-l border-slate-50 flex items-center justify-center group-hover:bg-[#0d7377]/5 transition-colors">
+                    <ChevronRight className="h-6 w-6 text-slate-300 group-hover:text-[#0d7377]" />
+                  </div>
                 </div>
               </CardContent>
             </Card>

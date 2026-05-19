@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import {
   Sheet,
   SheetContent,
@@ -36,7 +37,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Eye, Loader2, Search, Trash2 } from "lucide-react";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
+import { Eye, Loader2, Search, Trash2, Download, Phone, Calendar, User, Clock, ShieldCheck, Camera, RotateCcw, ChevronRight } from "lucide-react";
 import {
   deleteReceptionCheckinHistoryVisit,
   getReceptionCheckinHistory,
@@ -44,6 +50,7 @@ import {
   type CheckinHistoryVerificationMethod,
 } from "@/lib/hms-api";
 import { useAuth } from "@/lib/auth-context";
+import { toast } from "sonner";
 
 export default function ReceptionQueuePage() {
   const { accessToken } = useAuth();
@@ -63,11 +70,11 @@ export default function ReceptionQueuePage() {
   const [verificationFilter, setVerificationFilter] = useState<
     "all" | CheckinHistoryVerificationMethod
   >("all");
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | "in_progress" | "completed" | "cancelled"
-  >("all");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+
+
+  // Default to today's date
+  const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
+  const [selectedDate, setSelectedDate] = useState(todayStr);
   const [pagination, setPagination] = useState({
     page: 1,
     pageSize: 50,
@@ -94,9 +101,8 @@ export default function ReceptionQueuePage() {
       pageSize,
       verification_method:
         verificationFilter === "all" ? undefined : verificationFilter,
-      status: statusFilter === "all" ? undefined : statusFilter,
-      start_date: startDate || undefined,
-      end_date: endDate || undefined,
+      start_date: selectedDate || undefined,
+      end_date: selectedDate || undefined,
     })
       .then((response) => {
         setHistoryItems(response.items || []);
@@ -124,29 +130,12 @@ export default function ReceptionQueuePage() {
     page,
     pageSize,
     verificationFilter,
-    statusFilter,
-    startDate,
-    endDate,
+    selectedDate,
   ]);
 
   useEffect(() => {
     loadCheckinHistory();
   }, [loadCheckinHistory]);
-
-  useEffect(() => {
-    if (!accessToken) return;
-
-    const refreshTimer = window.setInterval(() => {
-      loadCheckinHistory();
-    }, 10000);
-    const onFocus = () => loadCheckinHistory();
-    window.addEventListener("focus", onFocus);
-
-    return () => {
-      window.clearInterval(refreshTimer);
-      window.removeEventListener("focus", onFocus);
-    };
-  }, [accessToken, loadCheckinHistory]);
 
   const totalPages = Math.max(1, Math.ceil((pagination.total || 0) / pageSize));
 
@@ -181,10 +170,6 @@ export default function ReceptionQueuePage() {
 
   const getStageColor = (stage: string) => {
     switch (stage) {
-      case "counsellor":
-        return "bg-amber-100 text-amber-800";
-      case "doctor":
-        return "bg-blue-100 text-blue-800";
       case "pharmacy":
         return "bg-purple-100 text-purple-800";
       case "completed":
@@ -237,64 +222,111 @@ export default function ReceptionQueuePage() {
     }
   };
 
+  const exportToCSV = () => {
+    if (historyItems.length === 0) {
+      toast.error("No check-ins to export");
+      return;
+    }
+
+    const headers = [
+      "Visit UID",
+      "File Number",
+      "Patient Name",
+      "Mobile Number",
+      "Check-in Date",
+      "Check-in Time",
+      "Verification Method",
+      "Status",
+      "Checked-in By"
+    ];
+
+    const rows = historyItems.map(item => [
+      item.visit_uid,
+      item.patient.registration_number,
+      item.patient.full_name,
+      item.patient.phone,
+      formatDate(item.checkin_time),
+      formatTime(item.checkin_time),
+      item.verification_method === "photo" ? "Photo Stamp" : "Fingerprint",
+      item.status,
+      item.checked_in_by_name || "N/A"
+    ]);
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(","))
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `checkin_report_${selectedDate}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success("Report downloaded successfully");
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Check-in History</h1>
-        <p className="text-muted-foreground">
-          Search, review, and manage completed and in-progress visit check-ins.
-        </p>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-[#0d7377]">
+            Check-in History
+          </h1>
+          <p className="text-muted-foreground">
+            Search, review, and manage completed and in-progress visit check-ins.
+          </p>
+        </div>
+        <div className="bg-[#e6f4f1] text-[#0d7377] font-bold px-4 py-2 rounded-lg border border-[#0d7377]/20 shadow-sm flex items-center gap-2 animate-in fade-in zoom-in-95 duration-300">
+          <Calendar className="h-4 w-4" />
+          {pagination.total} {pagination.total === 1 ? 'Check-in' : 'Check-ins'} on {new Date(selectedDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+        </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>Total Records</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{pagination.total}</p>
-            <p className="text-muted-foreground text-sm">
-              Matching history entries
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Fingerprint Verified</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">
-              {verificationCounts.fingerprint}
-            </p>
-            <p className="text-muted-foreground text-sm">Current page count</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Photo Verified</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{verificationCounts.photo}</p>
-            <p className="text-muted-foreground text-sm">Current page count</p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Removed Redundant Cards Grid */}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Visit Records</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-[minmax(240px,1fr)_180px_180px_140px]">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+
+
+
+
+
+
+
+      <Card className="border-none shadow-sm bg-white">
+        <CardContent className="pt-6 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search by file no., visit ID, patient name, phone"
-                className="pl-9"
+                className="pl-10 bg-[#f9fafb] border-slate-200 h-11"
               />
             </div>
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 bg-[#f9fafb] border border-slate-200 rounded-md px-3 h-11">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Select Date:</span>
+                <Calendar className="h-4 w-4 text-[#0d7377]" />
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(event) => {
+                    setPage(1);
+                    setSelectedDate(event.target.value);
+                  }}
+                  className="border-none bg-transparent shadow-none focus-visible:ring-0 p-0 w-[130px] h-full text-sm font-bold text-[#0d7377]"
+                  aria-label="Select date"
+                />
+              </div>
+            </div>
+
             <Select
               value={verificationFilter}
               onValueChange={(value) => {
@@ -304,87 +336,44 @@ export default function ReceptionQueuePage() {
                 );
               }}
             >
-              <SelectTrigger>
-                <SelectValue placeholder="Verification Method" />
+              <SelectTrigger className="w-[180px] h-11 bg-[#f9fafb] border-slate-200">
+                <SelectValue placeholder="Verification" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Methods</SelectItem>
                 <SelectItem value="fingerprint">Fingerprint</SelectItem>
-                <SelectItem value="photo">Photo</SelectItem>
+                <SelectItem value="photo">Photo Stamp</SelectItem>
               </SelectContent>
             </Select>
-            <Select
-              value={statusFilter}
-              onValueChange={(value) => {
-                setPage(1);
-                setStatusFilter(
-                  value as "all" | "in_progress" | "completed" | "cancelled",
-                );
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Visit Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="in_progress">In Progress</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="cancelled">Cancelled</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select
-              value={String(pageSize)}
-              onValueChange={(value) => {
-                setPage(1);
-                setPageSize(Number(value));
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Page Size" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="25">25 / page</SelectItem>
-                <SelectItem value="50">50 / page</SelectItem>
-                <SelectItem value="100">100 / page</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
 
-          <div className="grid gap-3 md:grid-cols-[minmax(180px,1fr)_minmax(180px,1fr)_auto]">
-            <Input
-              type="date"
-              value={startDate}
-              onChange={(event) => {
-                setPage(1);
-                setStartDate(event.target.value);
-              }}
-              aria-label="Start date"
-            />
-            <Input
-              type="date"
-              value={endDate}
-              onChange={(event) => {
-                setPage(1);
-                setEndDate(event.target.value);
-              }}
-              aria-label="End date"
-            />
             <Button
-              type="button"
               variant="outline"
+              onClick={exportToCSV}
+              className="h-11 border-slate-200 gap-2 text-slate-600"
+            >
+              <Download className="h-4 w-4" />
+              Export
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => {
                 setPage(1);
-                setStatusFilter("all");
+
                 setVerificationFilter("all");
-                setStartDate("");
-                setEndDate("");
+                setSelectedDate(todayStr);
                 setSearchQuery("");
                 setDebouncedSearchQuery("");
               }}
+              className="h-11 w-11 text-slate-400 hover:text-[#0d7377] hover:bg-[#0d7377]/5"
+              title="Reset Filters"
             >
-              Clear Filters
+              <RotateCcw className="h-5 w-5" />
             </Button>
           </div>
+
+
 
           {errorMessage ? (
             <p className="text-sm text-destructive">{errorMessage}</p>
@@ -401,66 +390,120 @@ export default function ReceptionQueuePage() {
           ) : (
             <div className="overflow-x-auto rounded-lg border">
               <Table>
-                <TableHeader>
+                <TableHeader className="bg-slate-50/50">
                   <TableRow>
-                    <TableHead>Visit ID</TableHead>
-                    <TableHead>File No.</TableHead>
-                    <TableHead>Patient Name</TableHead>
-                    <TableHead>Check-in Time</TableHead>
-                    <TableHead>Verification</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="w-[120px] font-bold text-slate-700 uppercase text-[10px] tracking-wider">File No.</TableHead>
+                    <TableHead className="font-bold text-slate-700 uppercase text-[10px] tracking-wider">Patient Name</TableHead>
+                    <TableHead className="font-bold text-slate-700 uppercase text-[10px] tracking-wider">Mobile Number</TableHead>
+                    <TableHead className="font-bold text-slate-700 uppercase text-[10px] tracking-wider">Check-in Time</TableHead>
+                    <TableHead className="font-bold text-slate-700 uppercase text-[10px] tracking-wider">Verification</TableHead>
+                    <TableHead className="text-right font-bold text-slate-700 uppercase text-[10px] tracking-wider">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {historyItems.map((visit) => (
-                    <TableRow key={visit.id}>
-                      <TableCell className="font-mono text-xs">
-                        {visit.visit_uid}
-                      </TableCell>
+                    <TableRow key={visit.id} className="hover:bg-slate-50 transition-colors">
                       <TableCell>
-                        <Badge variant="outline" className="font-mono">
+                        <Badge variant="outline" className="bg-[#f0f9f8] text-[#0d7377] border-[#0d7377]/20 font-bold font-mono">
                           {visit.patient.registration_number}
                         </Badge>
                       </TableCell>
-                      <TableCell className="font-medium">
-                        <div>{visit.patient.full_name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {visit.patient.phone}
+                      <TableCell>
+                        <div className="font-bold text-slate-800">{visit.patient.full_name}</div>
+                        <div className="text-[10px] text-slate-400 font-mono uppercase mt-0.5">UID: {visit.visit_uid}</div>
+                      </TableCell>
+                      <TableCell>
+                        <HoverCard>
+                          <HoverCardTrigger asChild>
+                            <div className="flex items-center gap-2 text-slate-600 cursor-help hover:text-[#0d7377] transition-colors w-max">
+                              <Phone className="h-3 w-3 text-slate-400" />
+                              <span className="font-medium">{visit.patient.phone}</span>
+                            </div>
+                          </HoverCardTrigger>
+                          <HoverCardContent className="w-80 border-slate-200 shadow-md">
+                            <div className="space-y-3">
+                              <h4 className="text-sm font-semibold text-slate-800 border-b border-slate-100 pb-2">Relative & Emergency Details</h4>
+                              <div className="text-xs grid grid-cols-3 gap-y-3 gap-x-2 text-slate-600">
+                                <div className="font-bold text-slate-400">Father's Name:</div>
+                                <div className="col-span-2 font-medium">{visit.patient.father_name || "N/A"}</div>
+                                
+                                <div className="font-bold text-slate-400">Mother's Name:</div>
+                                <div className="col-span-2 font-medium">{visit.patient.mother_name || "N/A"}</div>
+                                
+                                <div className="font-bold text-slate-400">Spouse Name:</div>
+                                <div className="col-span-2 font-medium">{visit.patient.spouse_name || "N/A"}</div>
+                                
+                                <div className="font-bold text-slate-400">Relative Phone:</div>
+                                <div className="col-span-2 font-medium text-[#0d7377]">{visit.patient.relative_phone || "N/A"}</div>
+                                
+                                <div className="col-span-3 border-t border-slate-50 pt-2 mt-1"></div>
+
+                                <div className="font-bold text-slate-400">Emergency Contact:</div>
+                                <div className="col-span-2 font-medium">
+                                  {visit.patient.emergency_contact_name ? (
+                                    <>
+                                      {visit.patient.emergency_contact_name}
+                                      {visit.patient.emergency_contact_relation && <span className="text-slate-400 ml-1">({visit.patient.emergency_contact_relation})</span>}
+                                    </>
+                                  ) : "N/A"}
+                                </div>
+                                
+                                <div className="font-bold text-slate-400">Emergency Phone:</div>
+                                <div className="col-span-2 font-medium text-rose-600">{visit.patient.emergency_contact_phone || "N/A"}</div>
+                              </div>
+                            </div>
+                          </HoverCardContent>
+                        </HoverCard>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-slate-700">{formatTime(visit.checkin_time)}</span>
+                          <span className="text-[10px] text-slate-400">{formatDate(visit.checkin_time)}</span>
                         </div>
                       </TableCell>
-                      <TableCell>{formatTime(visit.checkin_time)}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="capitalize">
-                          {visit.verification_method}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          {visit.verification_method === "photo" ? (
+                            <div className="flex items-center gap-1.5 bg-purple-50 text-purple-700 px-2 py-1 rounded-md border border-purple-100 text-xs font-bold">
+                              <Camera className="h-3 w-3" />
+                              Photo Stamp
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1.5 bg-blue-50 text-blue-700 px-2 py-1 rounded-md border border-blue-100 text-xs font-bold">
+                              <ShieldCheck className="h-3 w-3" />
+                              Fingerprint
+                            </div>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge
-                          variant={
-                            visit.status === "completed" ? "default" : "outline"
-                          }
-                          className={
-                            visit.status === "completed" ? "bg-emerald-600" : ""
-                          }
+                          className={cn(
+                            "capitalize",
+                            visit.status === "completed"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100"
+                              : visit.status === "in_progress"
+                                ? "bg-amber-50 text-amber-700 border-amber-100 hover:bg-amber-100"
+                                : "bg-slate-50 text-slate-700 border-slate-100 hover:bg-slate-100"
+                          )}
                         >
-                          {visit.status}
+                          {visit.status.replace("_", " ")}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
+                        <div className="flex justify-end items-center gap-1">
                           <Sheet>
                             <SheetTrigger asChild>
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="icon"
                                 onClick={() => setSelectedVisit(visit)}
-                                aria-label="View visit details"
+                                className="h-8 w-8 text-slate-400 hover:text-[#0d7377] hover:bg-[#0d7377]/5 rounded-full"
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
                             </SheetTrigger>
-                            <SheetContent className="overflow-y-auto">
+                            <SheetContent className="overflow-y-auto sm:max-w-md">
                               <SheetHeader>
                                 <SheetTitle>Visit Details</SheetTitle>
                                 <SheetDescription>
@@ -617,13 +660,13 @@ export default function ReceptionQueuePage() {
                                           <Badge
                                             variant={
                                               selectedVisit.status ===
-                                              "completed"
+                                                "completed"
                                                 ? "default"
                                                 : "outline"
                                             }
                                             className={
                                               selectedVisit.status ===
-                                              "completed"
+                                                "completed"
                                                 ? "bg-emerald-600"
                                                 : ""
                                             }
@@ -664,9 +707,9 @@ export default function ReceptionQueuePage() {
                                     </div>
 
                                     {selectedVisit.verification_method ===
-                                    "photo" ? (
+                                      "photo" ? (
                                       selectedVisit.verification_photo_available &&
-                                      selectedVisit.verification_photo_url ? (
+                                        selectedVisit.verification_photo_url ? (
                                         <div className="space-y-2">
                                           <p className="text-xs text-muted-foreground">
                                             Secure verification photo
@@ -699,9 +742,9 @@ export default function ReceptionQueuePage() {
 
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="icon"
                             onClick={() => setVisitPendingDelete(visit)}
-                            className="text-red-600 hover:text-red-700"
+                            className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full"
                             aria-label="Delete visit"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -715,36 +758,9 @@ export default function ReceptionQueuePage() {
             </div>
           )}
 
-          <div className="flex flex-col gap-3 pt-2 md:flex-row md:items-center md:justify-between">
-            <p className="text-sm text-muted-foreground">
-              Showing {pageStart} to {pageEnd} of {pagination.total} records
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1 || isLoading}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-              >
-                Previous
-              </Button>
-              <span className="text-sm text-muted-foreground">
-                Page {page} of {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages || isLoading}
-                onClick={() =>
-                  setPage((current) => Math.min(totalPages, current + 1))
-                }
-              >
-                Next
-              </Button>
-            </div>
-          </div>
         </CardContent>
       </Card>
+
 
       <Dialog
         open={Boolean(visitPendingDelete)}

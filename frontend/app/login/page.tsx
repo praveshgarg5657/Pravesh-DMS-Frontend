@@ -50,11 +50,8 @@ export default function LoginPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-foreground">
-              Help Nasha Mukti
+              De-Addiction Centre
             </h1>
-            <p className="text-lg text-primary font-medium">
-              Hospital Samana
-            </p>
             <p className="text-sm text-muted-foreground mt-1">
               Patient Management System
             </p>

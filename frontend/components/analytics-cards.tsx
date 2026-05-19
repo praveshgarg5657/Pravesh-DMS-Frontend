@@ -42,8 +42,7 @@ export function AnalyticsCards({ patients, visits }: AnalyticsCardsProps) {
   // Stage distribution
   const stageData = [
     { name: 'Check-in', value: visits.filter(v => v.current_stage === 'reception').length },
-    { name: 'Counselling', value: visits.filter(v => v.current_stage === 'counsellor').length },
-    { name: 'Consultation', value: visits.filter(v => v.current_stage === 'doctor').length },
+
     { name: 'Pharmacy', value: visits.filter(v => v.current_stage === 'pharmacy').length },
   ].filter(s => s.value > 0);
 

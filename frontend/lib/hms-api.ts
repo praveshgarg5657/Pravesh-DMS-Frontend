@@ -47,6 +47,7 @@ export interface PatientLookupResponse {
   addiction_duration_text?: string | null;
   addiction_duration?: string | null;
   fingerprint_reenrollment_required?: boolean;
+  father_name?: string | null;
   [key: string]: unknown;
 }
 
@@ -86,9 +87,8 @@ type RegisterPatientTier1Payload = {
   phone_number: string;
   date_of_birth: string;
   sex: "male" | "female" | "other";
-  fingerprint_template: string;
+  fingerprint_template?: string;
   aadhaar_number?: string;
-  relative_phone: string;
   address_line1: string;
   city?: string;
   district?: string;
@@ -201,7 +201,7 @@ export interface PatientVisitHistoryItemResponse {
   checkin_time: string;
   completed_time?: string | null;
   status: "in_progress" | "completed" | "cancelled";
-  current_stage: "counsellor" | "doctor" | "pharmacy" | "completed";
+  current_stage: "checkin" | "reception" | "pharmacy" | "completed";
   medicines_total: number;
 }
 
@@ -457,7 +457,7 @@ export interface ReportVisitItem {
   visit_date: string;
   checkin_time: string;
   status: "in_progress" | "completed" | "cancelled";
-  current_stage: "counsellor" | "doctor" | "pharmacy" | "completed";
+  current_stage: "checkin" | "reception" | "pharmacy" | "completed";
   patient: ReportPatientSnapshot;
 }
 
@@ -582,6 +582,12 @@ export interface CheckinHistoryPatientSnapshot {
   blood_group?: string;
   addiction_type?: string;
   addiction_duration?: string;
+  father_name?: string | null;
+  mother_name?: string | null;
+  spouse_name?: string | null;
+  emergency_contact_name?: string | null;
+  emergency_contact_relation?: string | null;
+  emergency_contact_phone?: string | null;
 }
 
 export interface CheckinHistoryItem {
@@ -593,7 +599,7 @@ export interface CheckinHistoryItem {
   checkin_time: string;
   completed_time?: string | null;
   status: "in_progress" | "completed" | "cancelled";
-  current_stage: "counsellor" | "doctor" | "pharmacy" | "completed";
+  current_stage: "checkin" | "reception" | "pharmacy" | "completed";
   checked_in_by_name: string;
   outstanding_debt_at_checkin: number;
   verification_method: CheckinHistoryVerificationMethod;
@@ -661,6 +667,7 @@ export async function getPatientsList(
         page?: number;
         pageSize?: number;
         district?: string;
+        city?: string;
         state?: string;
         addiction_type?: string;
         registration_start?: string;
@@ -672,6 +679,7 @@ export async function getPatientsList(
     page?: number;
     pageSize?: number;
     district?: string;
+    city?: string;
     state?: string;
     addiction_type?: string;
     registration_start?: string;
@@ -684,6 +692,7 @@ export async function getPatientsList(
   params.set("page", String(opts.page ?? 1));
   params.set("pageSize", String(opts.pageSize ?? 100));
   if (opts.district) params.set("district", opts.district);
+  if (opts.city) params.set("city", opts.city);
   if (opts.state) params.set("state", opts.state);
   if (opts.addiction_type) params.set("addiction_type", opts.addiction_type);
   if (opts.registration_start) {
@@ -730,5 +739,20 @@ export async function deletePatient(
   const patientId = maybePatientId ?? patientIdOrToken;
   return apiRequest<DeletePatientResponse>(`/api/v1/patients/${patientId}/`, {
     method: "DELETE",
+  });
+}
+
+export async function transitionVisitStage(
+  _token: string | undefined,
+  sessionId: string,
+  nextStage: string,
+) {
+  return apiRequest<{
+    session_id: string;
+    current_stage: string;
+    status: string;
+  }>(`/api/v1/sessions/${sessionId}/transition/`, {
+    method: "POST",
+    body: { next_stage: nextStage },
   });
 }

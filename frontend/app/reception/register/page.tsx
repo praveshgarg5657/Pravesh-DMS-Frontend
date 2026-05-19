@@ -56,9 +56,12 @@ import {
   MapPin,
   Calendar,
   Hash,
-  X,
   RefreshCw,
   CreditCard,
+  ArrowRight,
+  Download,
+  Building2,
+  X,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { navigate } from "@/lib/navigation";
@@ -96,7 +99,6 @@ export default function RegisterPatientPage() {
     date_of_birth: "",
     sex: "" as Gender | "",
     phone: "",
-    relative_phone: "",
     address: "",
     city: "",
     district: "",
@@ -112,13 +114,6 @@ export default function RegisterPatientPage() {
     [instantFormData.state],
   );
 
-  // Generate file number on mount
-  useEffect(() => {
-    setInstantFormData((prev) => ({
-      ...prev,
-      file_number: generateRegistrationNumber(),
-    }));
-  }, []);
 
   const refreshFingerprintService = async () => {
     setIsCheckingFingerprintService(true);
@@ -138,14 +133,6 @@ export default function RegisterPatientPage() {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     setInstantFormData({ ...instantFormData, [e.target.name]: e.target.value });
-  };
-
-  const generateNewFileNumber = () => {
-    setInstantFormData((prev) => ({
-      ...prev,
-      file_number: generateRegistrationNumber(),
-    }));
-    toast.success("New file number generated");
   };
 
   // Check if file number already exists
@@ -371,10 +358,6 @@ export default function RegisterPatientPage() {
       return;
     }
 
-    if (!instantFormData.relative_phone) {
-      toast.error("Relative mobile number is required");
-      return;
-    }
 
     if (!instantFormData.address) {
       toast.error("Address is required");
@@ -404,10 +387,7 @@ export default function RegisterPatientPage() {
       return;
     }
 
-    if (!instantFormData.fingerprint_template) {
-      toast.error("Fingerprint scan is required before registration.");
-      return;
-    }
+
 
     const parsedPhoto = instantFormData.photo
       ? parsePhotoDataUrl(instantFormData.photo)
@@ -431,7 +411,6 @@ export default function RegisterPatientPage() {
         sex: instantFormData.sex,
         fingerprint_template: instantFormData.fingerprint_template,
         aadhaar_number: aadhaarDigits || undefined,
-        relative_phone: instantFormData.relative_phone,
         address_line1: instantFormData.address,
         city: instantFormData.city || undefined,
         district: instantFormData.district || undefined,
@@ -464,7 +443,6 @@ export default function RegisterPatientPage() {
       date_of_birth: "",
       sex: "",
       phone: "",
-      relative_phone: "",
       address: "",
       city: "",
       district: "",
@@ -481,90 +459,178 @@ export default function RegisterPatientPage() {
 
   if (registrationComplete) {
     return (
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate("/reception")}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">
-              Registration Complete
-            </h1>
-            <p className="text-muted-foreground">
-              Patient has been registered successfully
-            </p>
+      <div className="min-h-[calc(100vh-2rem)] bg-[#f8fafc] -m-6 p-6 font-sans">
+        <div className="max-w-6xl mx-auto pt-8">
+          {/* Header Section */}
+          <div className="flex flex-col items-center justify-center space-y-5 mb-12">
+            <div className="w-16 h-16 rounded-full bg-emerald-50 border-2 border-emerald-100 flex items-center justify-center shadow-sm">
+              <CheckCircle className="h-8 w-8 text-emerald-500" />
+            </div>
+            <div className="text-center space-y-2">
+              <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Registration Successful!</h1>
+              <p className="text-slate-500 text-sm font-medium">
+                The patient has been enrolled. Please issue the ID card below<br/>to the patient.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <Card className="max-w-lg mx-auto border-0 shadow-xl">
-          <CardContent className="pt-8 pb-8">
-            <div className="text-center space-y-6">
-              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mx-auto shadow-lg">
-                <CheckCircle className="h-10 w-10 text-white" />
+          {/* Main Content Layout */}
+          <div className="flex flex-col lg:flex-row justify-center items-start gap-8 max-w-5xl mx-auto">
+            
+            {/* Left Column: ID Card */}
+            <div className="flex flex-col items-center gap-6 w-full lg:w-[500px]">
+              {/* ID Card Component */}
+              <div className="w-full bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] overflow-hidden border border-slate-200">
+                {/* Card Header */}
+                <div className="bg-[#00695c] p-4 flex items-center gap-3 text-white">
+                  <div className="p-1.5 bg-white/10 rounded-lg">
+                    <Building2 className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="font-bold text-sm leading-tight tracking-wider">DE-ADDICTION CENTRE</h2>
+                    <p className="text-[10px] text-teal-100 tracking-[0.2em] font-medium mt-0.5">HEALTH MANAGEMENT SYSTEM</p>
+                  </div>
+                </div>
+                
+                {/* Card Body */}
+                <div className="p-6 pb-5">
+                  <div className="flex gap-6">
+                    {/* Photo Column */}
+                    <div className="w-[110px] flex-shrink-0 flex flex-col items-center gap-3">
+                      <div className="w-full aspect-[3/4] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 shadow-sm">
+                        {instantFormData.photo ? (
+                          <img src={instantFormData.photo} className="w-full h-full object-cover" alt="Patient" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-slate-50 text-slate-300">
+                            <User className="h-14 w-14" />
+                          </div>
+                        )}
+                      </div>
+                      <span className="text-[10px] font-bold tracking-[0.15em] px-3 py-1.5 bg-slate-100 text-slate-700 rounded-md uppercase w-full text-center truncate">
+                        {instantFormData.patient_category || "DEADDICTION"}
+                      </span>
+                    </div>
+
+                    {/* Details Column */}
+                    <div className="flex-1 grid grid-cols-2 gap-y-5 gap-x-3 pt-1">
+                      <div className="col-span-2">
+                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Patient Name</p>
+                        <p className="font-bold text-xl text-[#00695c] leading-tight uppercase">
+                          {instantFormData.full_name || "N/A"}
+                        </p>
+                      </div>
+                      
+                      <div>
+                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">File Number</p>
+                        <p className="font-bold text-slate-800 text-sm tracking-wide">{newRegistrationNumber}</p>
+                      </div>
+
+                      <div>
+                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Gender / DOB</p>
+                        <p className="font-bold text-slate-800 text-sm capitalize">
+                          {instantFormData.sex || "N/A"} <span className="text-slate-300 mx-1">•</span> {instantFormData.date_of_birth || "N/A"}
+                        </p>
+                      </div>
+
+                      <div className="col-span-2 grid grid-cols-2 gap-x-3">
+                        <div>
+                          <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Contact Number</p>
+                          <p className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                            <Phone className="h-3.5 w-3.5 text-slate-400" />
+                            {instantFormData.phone || "N/A"}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">City/Village</p>
+                          <p className="font-bold text-slate-800 text-sm truncate capitalize">
+                            {instantFormData.city || instantFormData.district || "N/A"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card Footer */}
+                <div className="bg-slate-50 border-t border-slate-100 p-3 flex justify-between items-center px-6 h-12">
+                  <div className="flex items-center gap-2 text-slate-500">
+                    <Fingerprint className="h-4 w-4 opacity-70" />
+                    <span className="text-[9px] font-bold tracking-[0.15em] uppercase">Biometric Secured</span>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[7px] text-slate-400 font-bold uppercase tracking-widest mb-0.5">Developed By</p>
+                    <p className="text-[9px] text-[#00695c] font-bold tracking-widest uppercase">GAP IT Solutions</p>
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <h2 className="text-2xl font-bold text-foreground mb-2">
-                  Registration Successful!
-                </h2>
-                <p className="text-muted-foreground">
-                  The patient has been added to the system
-                </p>
-              </div>
-
-              <div className="bg-gradient-to-r from-teal-50 to-emerald-50 dark:from-teal-900/20 dark:to-emerald-900/20 rounded-xl p-6 border border-teal-200 dark:border-teal-800">
-                <p className="text-sm text-muted-foreground mb-1">
-                  File Number
-                </p>
-                <p className="text-3xl font-bold text-teal-700 dark:text-teal-400">
-                  {newRegistrationNumber}
-                </p>
-              </div>
-
-              <Alert className="text-left bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
-                <Info className="h-4 w-4 text-blue-600" />
-                <AlertDescription className="text-blue-700 dark:text-blue-300">
-                  Mandatory registration details are now saved immediately.
-                  Additional general profile data (addiction type, medical
-                  history, allergies, etc.) from the{" "}
-                  <strong>Patient Data</strong> section.
-                </AlertDescription>
-              </Alert>
-
-              <div className="flex flex-col sm:flex-row gap-3 pt-4">
-                <Button
-                  onClick={handleNewRegistration}
-                  className="flex-1 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700"
-                >
-                  <User className="h-4 w-4 mr-2" />
-                  Register Another Patient
-                </Button>
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => navigate("/reception/patients")}
-                >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Go to Patient Data
-                </Button>
-              </div>
-
-              <Button
-                variant="ghost"
-                className="w-full"
-                onClick={() => navigate("/reception/checkin")}
-              >
-                <Fingerprint className="h-4 w-4 mr-2" />
-                Go to Check-in
+              {/* Download Button */}
+              <Button variant="outline" className="bg-white shadow-sm border-slate-200 text-slate-700 gap-2 h-10 px-6 font-semibold hover:bg-slate-50 rounded-lg">
+                <Download className="h-4 w-4" />
+                Download PDF
               </Button>
             </div>
-          </CardContent>
-        </Card>
+
+            {/* Right Column: What's Next */}
+            <div className="w-full lg:w-[420px]">
+              <Card className="border-0 shadow-[0_8px_30px_rgb(0,0,0,0.06)] rounded-2xl overflow-hidden bg-white">
+                <CardContent className="p-8">
+                  <div className="flex items-center gap-2.5 mb-8">
+                    <Zap className="h-5 w-5 text-amber-500" />
+                    <h2 className="text-lg font-bold text-slate-800">What's Next?</h2>
+                  </div>
+
+                  <div className="space-y-4">
+                    <Button 
+                      className="w-full bg-[#00695c] hover:bg-[#004d40] text-white h-14 justify-between px-6 rounded-xl shadow-[0_4px_14px_0_rgb(0,105,92,0.39)] transition-all hover:shadow-[0_6px_20px_rgb(0,105,92,0.23)]"
+                      onClick={() => navigate("/reception/checkin")}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="bg-white/20 p-1.5 rounded-lg">
+                          <Fingerprint className="h-5 w-5 text-white" />
+                        </div>
+                        <span className="font-semibold text-[15px]">Proceed to Check-in</span>
+                      </div>
+                      <ArrowRight className="h-5 w-5 text-teal-100" />
+                    </Button>
+
+                    <Button 
+                      variant="outline"
+                      className="w-full h-14 justify-start px-6 rounded-xl border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition-colors"
+                      onClick={handleNewRegistration}
+                    >
+                      <User className="h-5 w-5 mr-3 text-[#00695c]" />
+                      Register Another Patient
+                    </Button>
+                  </div>
+
+                  <div className="mt-10 pt-8 border-t border-slate-100">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] text-center mb-5">Reference Info</p>
+                    <div className="bg-slate-50 rounded-xl p-5 space-y-4 border border-slate-100">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-slate-500 font-medium">File Number:</span>
+                        <span className="text-sm font-bold text-slate-800">{newRegistrationNumber}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-slate-500 font-medium">Patient Category:</span>
+                        <span className="text-sm font-bold text-slate-800 capitalize">{instantFormData.patient_category || "N/A"}</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {/* Footer Back Link */}
+          <div className="flex justify-center mt-12 pb-12">
+            <Button variant="ghost" className="text-slate-400 hover:text-slate-700 font-medium tracking-wide" onClick={() => navigate("/reception")}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Reception Dashboard
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -727,22 +793,13 @@ export default function RegisterPatientPage() {
                         name="file_number"
                         value={instantFormData.file_number}
                         onChange={handleInstantChange}
-                        placeholder="File number"
+                        placeholder="Enter file number"
                         className="font-mono text-lg font-semibold"
                         required
                       />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        onClick={generateNewFileNumber}
-                        title="Generate new file number"
-                      >
-                        <RefreshCw className="h-4 w-4" />
-                      </Button>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Auto-generated unique number. You can modify if needed.
+                      Enter the unique file number for the patient.
                     </p>
                   </div>
 
@@ -839,159 +896,141 @@ export default function RegisterPatientPage() {
                     </select>
                   </div>
 
-                  {/* Mobile Numbers */}
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <Label
-                        htmlFor="phone"
-                        className="flex items-center gap-2"
-                      >
-                        <Phone className="h-4 w-4 text-teal-600" />
-                        Mobile Number{" "}
-                        <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        id="phone"
-                        name="phone"
-                        type="tel"
-                        value={instantFormData.phone}
-                        onChange={handleInstantChange}
-                        placeholder="Patient's mobile"
-                        className="mt-1.5"
-                        required
-                      />
-                    </div>
-
-                    <div>
-                      <Label
-                        htmlFor="relative_phone"
-                        className="flex items-center gap-2"
-                      >
-                        <Phone className="h-4 w-4 text-orange-600" />
-                        Relative Mobile{" "}
-                        <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        id="relative_phone"
-                        name="relative_phone"
-                        type="tel"
-                        value={instantFormData.relative_phone}
-                        onChange={handleInstantChange}
-                        placeholder="Relative's mobile"
-                        className="mt-1.5"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {/* Address */}
+                  {/* Mobile Number */}
                   <div>
                     <Label
-                      htmlFor="address"
+                      htmlFor="phone"
                       className="flex items-center gap-2"
                     >
-                      <MapPin className="h-4 w-4 text-teal-600" />
-                      Address <span className="text-destructive">*</span>
+                      <Phone className="h-4 w-4 text-teal-600" />
+                      Mobile Number{" "}
+                      <span className="text-destructive">*</span>
                     </Label>
-                    <Textarea
-                      id="address"
-                      name="address"
-                      value={instantFormData.address}
+                    <Input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      value={instantFormData.phone}
                       onChange={handleInstantChange}
-                      placeholder="Enter complete address"
-                      className="mt-1.5 min-h-[80px]"
+                      placeholder="Patient's mobile"
+                      className="mt-1.5"
                       required
                     />
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  {/* Location Details */}
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+                      Location Details
+                    </h3>
+                    
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <Label
+                          htmlFor="state"
+                          className="flex items-center gap-2"
+                        >
+                          <MapPin className="h-4 w-4 text-teal-600" />
+                          State
+                        </Label>
+                        <Input
+                          id="state"
+                          name="state"
+                          value={instantFormData.state}
+                          onChange={(e) =>
+                            handleAddressStateChange(e.target.value)
+                          }
+                          list="state-suggestions"
+                          placeholder="Type to search state"
+                          className="mt-1.5"
+                        />
+                        <datalist id="state-suggestions">
+                          {stateOptions.map((state) => (
+                            <option key={state.code} value={state.name} />
+                          ))}
+                        </datalist>
+                      </div>
+                      
+                      <div>
+                        <Label
+                          htmlFor="district"
+                          className="flex items-center gap-2"
+                        >
+                          <MapPin className="h-4 w-4 text-teal-600" />
+                          District
+                        </Label>
+                        <Input
+                          id="district"
+                          name="district"
+                          value={instantFormData.district}
+                          onChange={handleInstantChange}
+                          placeholder="Enter district"
+                          className="mt-1.5"
+                        />
+                      </div>
+                      
+                      <div>
+                        <Label htmlFor="city" className="flex items-center gap-2">
+                          <MapPin className="h-4 w-4 text-teal-600" />
+                          City/Village
+                        </Label>
+                        <Input
+                          id="city"
+                          name="city"
+                          value={instantFormData.city}
+                          onChange={handleInstantChange}
+                          list="city-suggestions"
+                          placeholder={
+                            instantFormData.state
+                              ? "Type to search city"
+                              : "Select state first"
+                          }
+                          disabled={!instantFormData.state}
+                          className="mt-1.5 disabled:cursor-not-allowed disabled:opacity-60"
+                        />
+                        <datalist id="city-suggestions">
+                          {cityOptions.map((city) => (
+                            <option key={city} value={city} />
+                          ))}
+                        </datalist>
+                      </div>
+
+                      <div>
+                        <Label
+                          htmlFor="pincode"
+                          className="flex items-center gap-2"
+                        >
+                          <MapPin className="h-4 w-4 text-teal-600" />
+                          Pincode
+                        </Label>
+                        <Input
+                          id="pincode"
+                          name="pincode"
+                          value={instantFormData.pincode}
+                          onChange={handleInstantChange}
+                          placeholder="Enter pincode"
+                          className="mt-1.5"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Address */}
                     <div>
                       <Label
-                        htmlFor="state"
+                        htmlFor="address"
                         className="flex items-center gap-2"
                       >
                         <MapPin className="h-4 w-4 text-teal-600" />
-                        State
+                        Address <span className="text-destructive">*</span>
                       </Label>
-                      <Input
-                        id="state"
-                        name="state"
-                        value={instantFormData.state}
-                        onChange={(e) =>
-                          handleAddressStateChange(e.target.value)
-                        }
-                        list="state-suggestions"
-                        placeholder="Type to search state"
-                        className="mt-1.5"
-                      />
-                      <datalist id="state-suggestions">
-                        {stateOptions.map((state) => (
-                          <option key={state.code} value={state.name} />
-                        ))}
-                      </datalist>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="city" className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-teal-600" />
-                        City
-                      </Label>
-                      <Input
-                        id="city"
-                        name="city"
-                        value={instantFormData.city}
+                      <Textarea
+                        id="address"
+                        name="address"
+                        value={instantFormData.address}
                         onChange={handleInstantChange}
-                        list="city-suggestions"
-                        placeholder={
-                          instantFormData.state
-                            ? "Type to search city"
-                            : "Select state first"
-                        }
-                        disabled={!instantFormData.state}
-                        className="mt-1.5 disabled:cursor-not-allowed disabled:opacity-60"
-                      />
-                      <datalist id="city-suggestions">
-                        {cityOptions.map((city) => (
-                          <option key={city} value={city} />
-                        ))}
-                      </datalist>
-                    </div>
-
-                    <div>
-                      <Label
-                        htmlFor="district"
-                        className="flex items-center gap-2"
-                      >
-                        <MapPin className="h-4 w-4 text-teal-600" />
-                        District
-                      </Label>
-                      <Input
-                        id="district"
-                        name="district"
-                        value={instantFormData.district}
-                        onChange={handleInstantChange}
-                        placeholder="Enter district"
-                        className="mt-1.5"
-                      />
-                    </div>
-
-                    <div>
-                      <Label
-                        htmlFor="pincode"
-                        className="flex items-center gap-2"
-                      >
-                        <MapPin className="h-4 w-4 text-teal-600" />
-                        Pincode
-                      </Label>
-                      <Input
-                        id="pincode"
-                        name="pincode"
-                        value={instantFormData.pincode}
-                        onChange={handleInstantChange}
-                        placeholder="6-digit pincode"
-                        inputMode="numeric"
-                        maxLength={6}
-                        className="mt-1.5"
+                        placeholder="Enter complete address"
+                        className="mt-1.5 min-h-[80px]"
+                        required
                       />
                     </div>
                   </div>
@@ -1226,7 +1265,7 @@ export default function RegisterPatientPage() {
                   <div className="pt-4 border-t">
                     <Label className="mb-3 block flex items-center gap-2">
                       <Fingerprint className="h-4 w-4 text-teal-600" />
-                      Fingerprint Scan
+                      Fingerprint Scan <span className="text-muted-foreground text-xs font-normal">(Optional)</span>
                     </Label>
                     <div className="flex items-center gap-4">
                       <div
